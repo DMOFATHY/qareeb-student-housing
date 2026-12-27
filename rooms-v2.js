@@ -98,11 +98,11 @@ if(id("editor")&&id("form")){
  const oldOpen=open;open=function(l){oldOpen(l);id("building").value=l?.building||"";const r=l?roomData(l):ROOM_NAMES.map(name=>({name,capacity:2,available:2,price:"",ac:null}));r.forEach((x,i)=>{id("cap"+i).value=x.capacity||"";id("avail"+i).value=x.available;id("rate"+i).value=x.price||"";id("ac"+i).value=x.ac===true?"yes":x.ac===false?"no":""});id("area").value=CAMPUS;id("type").value="٣ غرف";id("rooms").value=3};
  id("add").onclick=()=>open();
  // Run before the existing form handler, which validates and stores the common fields.
- form.addEventListener("submit",e=>{const rooms=ROOM_NAMES.map((name,i)=>({name,capacity:Number(id("cap"+i).value),available:Number(id("avail"+i).value),price:Number(id("rate"+i).value),ac:id("ac"+i).value==="yes"?true:id("ac"+i).value==="no"?false:null}));if(!validateRooms(rooms)||rooms.some(r=>r.ac===null)){e.preventDefault();e.stopImmediatePropagation();msg("راجع عدد الأسرّة والسعر في كل غرفة؛ المتاح لا يتجاوز العدد الكلي.",true,"formStatus");return}
- const oldId=editing,newId=id("id").value.trim();id("area").value=CAMPUS;id("type").value="٣ غرف";id("rooms").value=3;id("beds").value=sum(rooms,"capacity");id("available").value=sum(rooms,"available");id("price").value=Math.min(...rooms.map(r=>r.price));id("prices").value=rooms.map(r=>r.name+": "+r.price).join("\n");const building=toDigits(id("building").value.trim());
+ const baseSubmit=form.onsubmit;form.onsubmit=function(e){const rooms=ROOM_NAMES.map((name,i)=>({name,capacity:Number(id("cap"+i).value),available:Number(id("avail"+i).value),price:Number(id("rate"+i).value),ac:id("ac"+i).value==="yes"?true:id("ac"+i).value==="no"?false:null}));if(!validateRooms(rooms)||rooms.some(r=>r.ac===null)){e.preventDefault();msg("راجع عدد الأسرّة والسعر في كل غرفة؛ المتاح لا يتجاوز العدد الكلي.",true,"formStatus");return}
+ const newId=id("id").value.trim();id("area").value=CAMPUS;id("type").value="٣ غرف";id("rooms").value=3;id("beds").value=sum(rooms,"capacity");id("available").value=sum(rooms,"available");id("price").value=Math.min(...rooms.map(r=>r.price));id("prices").value=rooms.map(r=>r.name+": "+r.price).join("\n");const building=toDigits(id("building").value.trim());
  // The base handler executes synchronously. Only augment a successfully saved entry.
- queueMicrotask(()=>{if(id("editor").classList.contains("hidden")){const l=data.find(x=>x.id===newId);if(l){Object.assign(l,normalizeListing({...l,roomDetails:rooms,building}));persist();render()}}});
- },true);
+ baseSubmit.call(form,e);if(id("editor").classList.contains("hidden")){const l=data.find(x=>x.id===newId);if(l){Object.assign(l,normalizeListing({...l,roomDetails:rooms,building}));persist();render()}}
+ };
  const previousRestore=id("restore").onclick;id("restore").onclick=()=>{previousRestore();data=data.map(normalizeListing);persist();render()};
  const originalExport=id("export").onclick;id("export").onclick=()=>{if(!config.demo&&data.some(l=>(!validateRooms(roomData(l))||roomData(l).some(r=>r.ac===null))))return msg("كل إعلان حقيقي يحتاج بيانات الثلاث غرف والأسعار والتوفر.",true);data=data.map(normalizeListing);originalExport()};
  render();
